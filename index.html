@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#087f5b">
+<title>嵌入式小算盘</title>
+<style>
+:root{color-scheme:light;--green:#087f5b;--green2:#12a878;--mint:#eaf8f1;--ink:#19332b;--muted:#6b8078;--line:#dcebe3;--paper:#fff;--bg:#f3f8f5;--red:#c53b42;--shadow:0 12px 36px #174c3510}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+button,input,select{font:inherit}
+button{cursor:pointer}
+.wrap{width:min(1040px,calc(100% - 32px));margin:32px auto 48px}
+header{display:flex;align-items:center;justify-content:space-between;gap:20px;margin:0 4px 22px}
+.brand{display:flex;align-items:center;gap:14px}
+.logo{display:grid;place-items:center;width:48px;height:48px;border-radius:15px;background:var(--green);color:#fff;font-size:25px;font-weight:800;box-shadow:0 7px 18px #087f5b2d}
+h1{font-size:24px;line-height:1.2;margin:0 0 4px;letter-spacing:.02em}
+.subtitle{margin:0;color:var(--muted);font-size:13px}
+.badge{border:1px solid #cfe8da;color:var(--green);background:#f7fcf9;border-radius:999px;padding:6px 11px;font-size:12px;white-space:nowrap}
+.shell{background:var(--paper);border:1px solid var(--line);border-radius:22px;overflow:hidden;box-shadow:var(--shadow)}
+.tabs{display:flex;gap:6px;padding:12px 16px 0;border-bottom:1px solid var(--line);overflow-x:auto}
+.tab{border:0;background:transparent;color:var(--muted);padding:12px 16px 13px;white-space:nowrap;border-bottom:3px solid transparent;font-weight:650}
+.tab:hover{color:var(--green)}
+.tab[aria-selected=true]{color:var(--green);border-bottom-color:var(--green)}
+main{padding:24px}
+.panel{display:none}
+.panel.active{display:block}
+.intro{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:20px}
+h2{font-size:19px;margin:0 0 4px}
+.hint{color:var(--muted);margin:0;font-size:13px}
+.form-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.field{min-width:0}
+.field label{display:flex;justify-content:space-between;gap:8px;margin:0 0 6px;font-size:13px;font-weight:650;color:#38554a}
+.unit{font-weight:450;color:#84968f}
+.control{position:relative}
+input,select{width:100%;height:44px;border:1px solid #ccddd4;border-radius:10px;background:#fff;color:var(--ink);padding:0 12px;outline:none;transition:border-color .15s,box-shadow .15s}
+input:focus,select:focus{border-color:var(--green2);box-shadow:0 0 0 3px #12a8781b}
+input:disabled{background:#f2f6f3;color:#91a199}
+.presets{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.preset,.mode-btn{border:1px solid var(--line);border-radius:8px;background:#fff;color:#456256;padding:6px 10px;font-size:12px}
+.preset:hover,.mode-btn:hover{border-color:#8fcbb0;color:var(--green);background:#f4fbf7}
+.modebar{display:inline-flex;gap:4px;background:#eef5f1;padding:4px;border-radius:10px;margin:0 0 14px}
+.mode-btn{border-color:transparent;background:transparent}
+.mode-btn.active{background:#fff;color:var(--green);box-shadow:0 1px 4px #163b2c18}
+.results{margin-top:21px;border:1px solid var(--line);border-radius:15px;background:#fbfefc;padding:17px}
+.result-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:13px}
+.result-title{font-weight:750;font-size:14px}
+.copy{border:1px solid #cfe3d7;background:#fff;color:var(--green);border-radius:8px;padding:6px 10px;font-size:12px}
+.copy:hover{background:var(--mint)}
+.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.metric{border:1px solid #e4efe9;border-radius:11px;padding:11px 12px;background:#fff;min-width:0}
+.metric .k{display:block;color:var(--muted);font-size:12px;margin-bottom:3px}
+.metric .v{display:block;font-weight:750;font-size:17px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.metric .small{font-size:12px;font-weight:500;color:var(--muted)}
+.warning{margin-top:12px;padding:9px 11px;border-radius:9px;color:#9e292f;background:#fff0f0;border:1px solid #f2cecf;font-size:13px}
+.note{color:var(--muted);font-size:12px;margin:11px 0 0}
+.errorbox{padding:13px;border-radius:10px;background:#fff6ec;color:#89551b;border:1px solid #f3dfc4;font-size:13px}
+footer{text-align:center;color:#87978f;font-size:12px;margin:15px 0 0}
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,12px);background:#173b2e;color:#fff;padding:9px 15px;border-radius:999px;opacity:0;pointer-events:none;transition:.2s;z-index:5;font-size:13px}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:700px){.wrap{width:min(100% - 20px,600px);margin:16px auto 30px}header{margin:0 2px 16px}.badge{display:none}.shell{border-radius:16px}.tabs{padding-left:8px;padding-right:8px}main{padding:18px 14px}.form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.intro{margin-bottom:16px}}
+@media(max-width:430px){h1{font-size:21px}.form-grid{grid-template-columns:1fr}.metrics{grid-template-columns:1fr 1fr}.metric .v{font-size:15px}.tab{padding:11px 12px 12px;font-size:13px}.results{padding:13px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="brand"><div class="logo" aria-hidden="true">算</div><div><h1>嵌入式小算盘</h1><p class="subtitle">常用外设参数，输入即算</p></div></div>
+  <span class="badge">离线可用 · 纯本地计算</span>
+</header>
+<div class="shell">
+  <nav class="tabs" role="tablist" aria-label="计算工具">
+    <button class="tab" role="tab" aria-selected="true" aria-controls="uart-panel" data-tab="uart">UART 波特率</button>
+    <button class="tab" role="tab" aria-selected="false" aria-controls="timer-panel" data-tab="timer">定时器</button>
+    <button class="tab" role="tab" aria-selected="false" aria-controls="adc-panel" data-tab="adc">ADC 换算</button>
+    <button class="tab" role="tab" aria-selected="false" aria-controls="divider-panel" data-tab="divider">电阻分压</button>
+  </nav>
+  <main>
+    <section class="panel active" id="uart-panel" role="tabpanel">
+      <div class="intro"><div><h2>UART 波特率</h2><p class="hint">按外设时钟和过采样方式计算 USARTDIV 与 BRR。</p></div></div>
+      <div class="form-grid">
+        <div class="field"><label for="uart-clock">外设时钟 <span class="unit">MHz</span></label><input id="uart-clock" type="number" min="0.000001" step="any" value="84"></div>
+        <div class="field"><label for="uart-baud">目标波特率 <span class="unit">bit/s</span></label><input id="uart-baud" type="number" min="1" step="1" value="115200"></div>
+        <div class="field"><label for="uart-over">过采样</label><select id="uart-over"><option value="16">16 倍</option><option value="8">8 倍</option></select></div>
+      </div>
+      <div class="presets" aria-label="常用波特率预设">
+        <button class="preset" data-baud="9600">9,600</button><button class="preset" data-baud="19200">19,200</button><button class="preset" data-baud="38400">38,400</button><button class="preset" data-baud="57600">57,600</button><button class="preset" data-baud="115200">115,200</button><button class="preset" data-baud="230400">230,400</button><button class="preset" data-baud="460800">460,800</button><button class="preset" data-baud="921600">921,600</button>
+      </div>
+      <div class="results" id="uart-result" aria-live="polite"></div>
+      <p class="note">BRR 小数部分按过采样位数四舍五入；过采样 8 时小数占低 3 位。</p>
+    </section>
+
+    <section class="panel" id="timer-panel" role="tabpanel">
+      <div class="intro"><div><h2>定时器参数</h2><p class="hint">逐个搜索 PSC，并由目标周期反推 ARR，优先选择 ARR 较大的组合。</p></div></div>
+      <div class="modebar" role="group" aria-label="定时器目标模式">
+        <button class="mode-btn active" data-timer-mode="frequency">目标频率</button><button class="mode-btn" data-timer-mode="delay">目标延时</button>
+      </div>
+      <div class="form-grid">
+        <div class="field"><label for="timer-clock">定时器时钟 <span class="unit">MHz</span></label><input id="timer-clock" type="number" min="0.000001" step="any" value="84"></div>
+        <div class="field" id="timer-frequency-field"><label for="timer-frequency">目标频率 <span class="unit">Hz</span></label><input id="timer-frequency" type="number" min="0.000001" step="any" value="1000"></div>
+        <div class="field" id="timer-delay-field" hidden><label for="timer-delay">目标延时 <span class="unit">ms</span></label><input id="timer-delay" type="number" min="0.000001" step="any" value="10" disabled></div>
+      </div>
+      <div class="results" id="timer-result" aria-live="polite"></div>
+      <p class="note">计数分辨率为一个计数 tick 的时间：(PSC + 1) ÷ 定时器时钟。</p>
+    </section>
+
+    <section class="panel" id="adc-panel" role="tabpanel">
+      <div class="intro"><div><h2>ADC 换算</h2><p class="hint">输入采样码或电压，查看对应的另一项数值。</p></div></div>
+      <div class="modebar" role="group" aria-label="ADC 输入模式">
+        <button class="mode-btn active" data-adc-mode="sample">输入采样值</button><button class="mode-btn" data-adc-mode="voltage">输入电压</button>
+      </div>
+      <div class="form-grid">
+        <div class="field"><label for="adc-vref">参考电压 <span class="unit">V</span></label><input id="adc-vref" type="number" min="0.000001" step="any" value="3.3"></div>
+        <div class="field"><label for="adc-bits">ADC 位数</label><select id="adc-bits"><option>8</option><option>10</option><option selected>12</option><option>14</option><option>16</option></select></div>
+        <div class="field" id="adc-sample-field"><label for="adc-sample">采样值 <span class="unit" id="adc-max-label">0–4095</span></label><input id="adc-sample" type="number" min="0" step="1" value="2048"></div>
+        <div class="field" id="adc-voltage-field" hidden><label for="adc-voltage">输入电压 <span class="unit">V</span></label><input id="adc-voltage" type="number" min="0" step="any" value="1.65" disabled></div>
+      </div>
+      <div class="results" id="adc-result" aria-live="polite"></div>
+      <p class="note">按 LSB = Vref ÷ 2<sup>N</sup> 计算量化步长，输入电压超出量程时会钳位到可表示范围。</p>
+    </section>
+
+    <section class="panel" id="divider-panel" role="tabpanel">
+      <div class="intro"><div><h2>电阻分压</h2><p class="hint">计算分压输出与电流，或按目标分压比搜索 E24 电阻组合。</p></div></div>
+      <div class="modebar" role="group" aria-label="分压计算模式">
+        <button class="mode-btn active" data-divider-mode="calculate">计算分压</button><button class="mode-btn" data-divider-mode="target">反推标准阻值</button>
+      </div>
+      <div class="form-grid">
+        <div class="field"><label for="div-vin">输入电压 Vin <span class="unit">V</span></label><input id="div-vin" type="number" min="0" step="any" value="5"></div>
+        <div class="field"><label for="div-r1">上臂电阻 R1 <span class="unit">Ω</span></label><input id="div-r1" type="number" min="0.000001" step="any" value="10000"></div>
+        <div class="field"><label for="div-r2">下臂电阻 R2 <span class="unit">Ω</span></label><input id="div-r2" type="number" min="0.000001" step="any" value="2200"></div>
+        <div class="field" id="div-ratio-field" hidden><label for="div-ratio">目标分压比 Vout/Vin <span class="unit">%</span></label><input id="div-ratio" type="number" min="0.000001" max="99.999999" step="any" value="33.3" disabled></div>
+      </div>
+      <div class="results" id="divider-result" aria-live="polite"></div>
+      <p class="note">E24 建议覆盖 1 Ω 至 91 MΩ；目标模式会在该范围内搜索误差最小的阻值组合。</p>
+    </section>
+  </main>
+</div>
+<footer>嵌入式小算盘 · 计算在浏览器本地完成</footer>
+</div>
+<div class="toast" id="toast" role="status">已复制结果</div>
+<script>
+(function(){
+"use strict";
+const own=(o,k)=>o&&Object.prototype.hasOwnProperty.call(o,k)?o[k]:undefined;
+function pick(o,keys,fallback){for(const k of keys){const v=own(o,k);if(v!==undefined)return v}return fallback}
+function uart(a,b,c){
+  const p=(typeof a==="object"&&a!==null)?a:{clockMHz:a,baud:b,oversampling:c};
+  const mhz=Number(pick(p,["clockMHz","fckMHz","clock"],NaN)),baud=Number(pick(p,["baud","targetBaud","baudRate"],NaN)),os=Number(pick(p,["oversampling","over"],16));
+  if(!(mhz>0&&baud>0&&(os===8||os===16)))return{error:"请输入有效的时钟、波特率和过采样倍数。"};
+  const fck=mhz*1e6,ideal=fck/(os*baud);
+  let mantissa=Math.floor(ideal),fraction=Math.round((ideal-mantissa)*os);
+  if(fraction>=os){mantissa++;fraction=0}
+  if(mantissa<1)return{error:"目标波特率过高，BRR 无法表示。"};
+  const brr=(mantissa<<4)|fraction;
+  if(brr>65535)return{error:"USARTDIV 超出 16 位 BRR 寄存器范围。"};
+  const encoded=mantissa+fraction/os,actual=fck/(os*encoded),errorPercent=(actual-baud)/baud*100;
+  return{usartdiv:ideal,idealUsartdiv:ideal,mantissa,fraction,oversampling:os,brr,brrHex:"0x"+brr.toString(16).toUpperCase().padStart(4,"0"),encodedUsartdiv:encoded,actualBaud:actual,targetBaud:baud,errorPercent};
+}
+function timer(a,b,c,d){
+  const p=(typeof a==="object"&&a!==null)?a:{clockMHz:a,targetFrequency:b,mode:c,targetDelayMs:d};
+  const mhz=Number(pick(p,["clockMHz","fckMHz","clock"],NaN)),mode=pick(p,["mode"],"frequency");
+  const delay=Number(pick(p,["targetDelayMs","delayMs"],NaN));
+  let targetFrequency=Number(pick(p,["targetFrequency","targetHz","frequency"],NaN));
+  if(mode==="delay")targetFrequency=1000/delay;
+  if(!(mhz>0&&targetFrequency>0&&Number.isFinite(targetFrequency)))return{error:"请输入有效的时钟和目标频率或延时。"};
+  const clock=mhz*1e6,targetPeriod=1/targetFrequency;
+  let best=null;
+  for(let psc=0;psc<=65535;psc++){
+    const idealCounts=clock/(targetFrequency*(psc+1));
+    const countsSet=new Set([Math.floor(idealCounts),Math.ceil(idealCounts),Math.round(idealCounts),1,65536]);
+    for(let counts of countsSet){
+      counts=Math.max(1,Math.min(65536,counts));
+      const arr=counts-1,actualFrequency=clock/((psc+1)*counts),period=1/actualFrequency;
+      const err=Math.abs((mode==="delay"?period-targetPeriod:actualFrequency-targetFrequency)/(mode==="delay"?targetPeriod:targetFrequency));
+      if(!best||err<best.err-1e-14||(Math.abs(err-best.err)<=1e-14&&arr>best.arr))best={psc,arr,actualFrequency,period,err};
+    }
+  }
+  return{psc:best.psc,arr:best.arr,targetFrequency,actualFrequency:best.actualFrequency,errorPercent:best.err*100,periodSeconds:best.period,periodMs:best.period*1000,resolutionSeconds:(best.psc+1)/clock,resolutionNs:(best.psc+1)/clock*1e9,mode};
+}
+function adc(a,b,c,d,e){
+  const p=(typeof a==="object"&&a!==null)?a:{vref:a,bits:b,sample:c,voltage:d,mode:e};
+  const vref=Number(pick(p,["vref","referenceVoltage"],NaN)),bits=Number(pick(p,["bits","resolution"],NaN)),mode=pick(p,["mode"],p.voltage!==undefined?"voltage":"sample");
+  if(!(vref>0&&[8,10,12,14,16].includes(bits)))return{error:"请输入有效参考电压，并选择支持的 ADC 位数。"};
+  const maxCode=2**bits-1,lsb=vref/(2**bits);
+  let sample,voltage,clipped=false;
+  if(mode==="voltage"){
+    const input=Number(pick(p,["voltage","inputVoltage"],NaN));
+    if(!Number.isFinite(input))return{error:"请输入有效输入电压。"};
+    const bounded=Math.max(0,Math.min(vref,input));clipped=bounded!==input;
+    sample=Math.max(0,Math.min(maxCode,Math.round(bounded/lsb)));
+    voltage=sample*lsb;
+  }else{
+    const input=Number(pick(p,["sample","code","sampleValue"],NaN));
+    if(!Number.isFinite(input))return{error:"请输入有效采样值。"};
+    sample=Math.max(0,Math.min(maxCode,Math.round(input)));
+    voltage=sample*lsb;
+  }
+  const quantizationErrorV=mode==="voltage"?voltage-Math.max(0,Math.min(vref,Number(pick(p,["voltage","inputVoltage"],0)))):0;
+  return{vref,bits,maxCode,sample,voltage,lsb,lsbMillivolts:lsb*1000,quantizationErrorV,quantizationErrorMillivolts:quantizationErrorV*1000,maxQuantizationErrorV:lsb/2,clipped,mode};
+}
+const e24Base=[1,1.1,1.2,1.3,1.5,1.6,1.8,2,2.2,2.4,2.7,3,3.3,3.6,3.9,4.3,4.7,5.1,5.6,6.2,6.8,7.5,8.2,9.1];
+const e24=[];
+for(let exp=0;exp<=7;exp++)for(const base of e24Base)e24.push(base*10**exp);
+function nearestE24(value){let best=e24[0],diff=Infinity;for(const r of e24){const d=Math.abs(r-value);if(d<diff){diff=d;best=r}}return best}
+function divider(a,b,c,d,e){
+  const p=(typeof a==="object"&&a!==null)?a:{vin:a,r1:b,r2:c,targetRatio:d,mode:e};
+  const vin=Number(pick(p,["vin","inputVoltage"],NaN)),mode=pick(p,["mode"],"calculate");
+  if(!(vin>=0&&Number.isFinite(vin)))return{error:"请输入有效的输入电压。"};
+  let r1=Number(pick(p,["r1","R1"],NaN)),r2=Number(pick(p,["r2","R2"],NaN)),targetRatio=Number(pick(p,["targetRatio","ratio"],NaN));
+  if(targetRatio>1)targetRatio/=100;
+  let suggestedR1,suggestedR2;
+  if(mode==="target"){
+    if(!(targetRatio>0&&targetRatio<1))return{error:"目标分压比需大于 0% 且小于 100%。"};
+    let bestErr=Infinity;
+    for(const x of e24)for(const y of e24)bestErr=Math.min(bestErr,Math.abs(y/(x+y)-targetRatio));
+    let bestScore=Infinity;
+    for(const x of e24)for(const y of e24){
+      const err=Math.abs(y/(x+y)-targetRatio);
+      if(err>bestErr+1e-12)continue;
+      const score=Math.abs(Math.log10((x+y)/20000)); // 同等精度优先总阻值约20kΩ，避免几欧姆大电流
+      if(score<bestScore){bestScore=score;r1=x;r2=y;suggestedR1=x;suggestedR2=y}
+    }
+  }else{
+    if(!(r1>0&&r2>0&&Number.isFinite(r1)&&Number.isFinite(r2)))return{error:"R1 和 R2 必须是大于 0 的有效阻值。"};
+    suggestedR1=nearestE24(r1);suggestedR2=nearestE24(r2);
+  }
+  const ratio=r2/(r1+r2),vout=vin*ratio,currentA=vin/(r1+r2);
+  return{mode,vin,r1,r2,ratio,targetRatio,ratioErrorPercent:targetRatio?Math.abs(ratio-targetRatio)/targetRatio*100:0,vout,currentA,currentMilliamps:currentA*1000,suggestedR1,suggestedR2,suggestedRatio:suggestedR2/(suggestedR1+suggestedR2)};
+}
+window.EmbeddedCalc={uart,timer,adc,divider};
+
+const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s));
+const fmt=(n,d=6)=>Number.isFinite(n)?new Intl.NumberFormat("zh-CN",{maximumFractionDigits:d}).format(n):"—";
+const fixed=(n,d=2)=>Number.isFinite(n)?n.toFixed(d):"—";
+function metric(k,v,small=""){return'<div class="metric"><span class="k">'+k+'</span><span class="v">'+v+'</span>'+(small?'<span class="small">'+small+'</span>':"")+"</div>"}
+function showError(el,message){el.innerHTML='<div class="errorbox">'+message+'</div>'}
+function setResult(id,title,items,text,warning){
+  const el=$("#"+id);el.innerHTML='<div class="result-head"><span class="result-title">'+title+'</span><button class="copy" type="button">复制结果</button></div><div class="metrics">'+items.join("")+'</div>'+(warning?'<div class="warning">'+warning+'</div>':"");
+  el.querySelector(".copy").addEventListener("click",()=>copyText(text));
+}
+function copyText(text){
+  const done=()=>{const t=$("#toast");t.classList.add("show");clearTimeout(window.__calcToastTimer);window.__calcToastTimer=setTimeout(()=>t.classList.remove("show"),1500)};
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(done,()=>fallbackCopy(text,done))}else fallbackCopy(text,done)
+}
+function fallbackCopy(text,done){const x=document.createElement("textarea");x.value=text;x.style.position="fixed";x.style.opacity="0";document.body.appendChild(x);x.select();try{document.execCommand("copy");done()}catch(e){}x.remove()}
+function updateUart(){
+  const r=uart({clockMHz:+$("#uart-clock").value,baud:+$("#uart-baud").value,oversampling:+$("#uart-over").value});
+  if(r.error)return showError($("#uart-result"),r.error);
+  const items=[metric("USARTDIV",fmt(r.usartdiv,8)),metric("BRR 寄存器",r.brrHex,"十进制 "+r.brr),metric("小数编码",r.fraction+" / "+r.oversampling),metric("实际波特率",fmt(r.actualBaud,3)+" bit/s"),metric("目标波特率",fmt(r.targetBaud,3)+" bit/s"),metric("误差",fixed(r.errorPercent,4)+"%")];
+  const warn=Math.abs(r.errorPercent)>2?"误差超过 2%，请检查时钟配置或选择其他波特率。":"";
+  setResult("uart-result","计算结果",items,["UART 波特率计算", "USARTDIV: "+r.usartdiv,"过采样: "+r.oversampling,"BRR: "+r.brrHex+" ("+r.brr+")","实际波特率: "+r.actualBaud+" bit/s","误差: "+r.errorPercent+"%"].join("\n"),warn);
+}
+let timerMode="frequency";
+function updateTimer(){
+  const r=timer({clockMHz:+$("#timer-clock").value,mode:timerMode,targetFrequency:+$("#timer-frequency").value,targetDelayMs:+$("#timer-delay").value});
+  if(r.error)return showError($("#timer-result"),r.error);
+  const items=[metric("PSC",fmt(r.psc,0),"预分频寄存器值"),metric("ARR",fmt(r.arr,0),"自动重装载值"),metric("实际频率",fmt(r.actualFrequency,6)+" Hz"),metric("误差",fixed(r.errorPercent,6)+"%"),metric("实际周期",fmt(r.periodMs,6)+" ms"),metric("计数分辨率",fmt(r.resolutionNs,3)+" ns")];
+  setResult("timer-result","最优参数",items,["定时器参数计算","PSC: "+r.psc,"ARR: "+r.arr,"实际频率: "+r.actualFrequency+" Hz","误差: "+r.errorPercent+"%","周期: "+r.periodSeconds+" s","计数分辨率: "+r.resolutionSeconds+" s"].join("\n"));
+}
+let adcMode="sample";
+function updateAdc(){
+  const bits=+$("#adc-bits").value,max=2**bits-1;
+  $("#adc-max-label").textContent="0–"+max;
+  $("#adc-sample").max=max;
+  const r=adc({vref:+$("#adc-vref").value,bits,mode:adcMode,sample:+$("#adc-sample").value,voltage:+$("#adc-voltage").value});
+  if(r.error)return showError($("#adc-result"),r.error);
+  const items=[metric("采样值",fmt(r.sample,0),"最大码 "+r.maxCode),metric("对应电压",fmt(r.voltage,6)+" V"),metric("LSB",fmt(r.lsbMillivolts,6)+" mV"),metric("量化误差",fixed(r.quantizationErrorMillivolts,6)+" mV","有符号"),metric("最大量化误差",fmt(r.maxQuantizationErrorV*1000,6)+" mV","±½ LSB"),metric("参考电压",fmt(r.vref,6)+" V")];
+  setResult("adc-result","换算结果",items,["ADC 换算","参考电压: "+r.vref+" V","位数: "+r.bits,"采样值: "+r.sample+" / "+r.maxCode,"对应电压: "+r.voltage+" V","LSB: "+r.lsbMillivolts+" mV","量化误差: "+r.quantizationErrorMillivolts+" mV"].join("\n"),r.clipped?"输入电压超出参考电压量程，结果已钳位。":"");
+}
+let dividerMode="calculate";
+function ohms(n){
+  if(n>=1e6)return fmt(n/1e6,4)+" MΩ";
+  if(n>=1e3)return fmt(n/1e3,4)+" kΩ";
+  return fmt(n,4)+" Ω";
+}
+function updateDivider(){
+  const r=divider({vin:+$("#div-vin").value,r1:+$("#div-r1").value,r2:+$("#div-r2").value,targetRatio:+$("#div-ratio").value/100,mode:dividerMode});
+  if(r.error)return showError($("#divider-result"),r.error);
+  const items=[metric("Vout",fmt(r.vout,6)+" V"),metric("分压比",fmt(r.ratio*100,6)+"%"),metric("分压电流",fmt(r.currentMilliamps,6)+" mA"),metric("R1 标准建议",ohms(r.suggestedR1)),metric("R2 标准建议",ohms(r.suggestedR2)),metric("标准组合分压比",fmt(r.suggestedRatio*100,6)+"%")];
+  if(dividerMode==="target")items.push(metric("目标误差",fixed(r.ratioErrorPercent,6)+"%"));
+  const text=["电阻分压结果","Vin: "+r.vin+" V","R1: "+r.r1+" Ω","R2: "+r.r2+" Ω","Vout: "+r.vout+" V","分压比: "+r.ratio*100+"%","分压电流: "+r.currentA+" A","E24 建议 R1/R2: "+r.suggestedR1+" Ω / "+r.suggestedR2+" Ω"].join("\n");
+  setResult("divider-result",dividerMode==="target"?"E24 标准阻值组合":"计算结果",items,text);
+}
+$$(".tab").forEach(btn=>btn.addEventListener("click",()=>{
+  $$(".tab").forEach(x=>x.setAttribute("aria-selected",String(x===btn)));
+  $$(".panel").forEach(x=>x.classList.toggle("active",x.id===btn.getAttribute("aria-controls")));
+}));
+$$("[data-baud]").forEach(btn=>btn.addEventListener("click",()=>{$("#uart-baud").value=btn.dataset.baud;updateUart()}));
+$$("#uart-panel input,#uart-panel select").forEach(el=>el.addEventListener("input",updateUart));
+$$("#timer-panel input").forEach(el=>el.addEventListener("input",updateTimer));
+$$("#timer-panel [data-timer-mode]").forEach(btn=>btn.addEventListener("click",()=>{
+  timerMode=btn.dataset.timerMode;$$("#timer-panel [data-timer-mode]").forEach(x=>x.classList.toggle("active",x===btn));
+  const delay=timerMode==="delay";$("#timer-frequency-field").hidden=delay;$("#timer-delay-field").hidden=!delay;
+  $("#timer-frequency").disabled=delay;$("#timer-delay").disabled=!delay;updateTimer();
+}));
+$$("#adc-panel input,#adc-panel select").forEach(el=>el.addEventListener("input",updateAdc));
+$$("#adc-panel [data-adc-mode]").forEach(btn=>btn.addEventListener("click",()=>{
+  adcMode=btn.dataset.adcMode;$$("#adc-panel [data-adc-mode]").forEach(x=>x.classList.toggle("active",x===btn));
+  const voltage=adcMode==="voltage";$("#adc-sample-field").hidden=voltage;$("#adc-voltage-field").hidden=!voltage;
+  $("#adc-sample").disabled=voltage;$("#adc-voltage").disabled=!voltage;updateAdc();
+}));
+$$("#divider-panel input").forEach(el=>el.addEventListener("input",updateDivider));
+$$("#divider-panel [data-divider-mode]").forEach(btn=>btn.addEventListener("click",()=>{
+  dividerMode=btn.dataset.dividerMode;$$("#divider-panel [data-divider-mode]").forEach(x=>x.classList.toggle("active",x===btn));
+  const target=dividerMode==="target";$("#div-ratio-field").hidden=!target;$("#div-ratio").disabled=!target;$("#div-r1").disabled=target;$("#div-r2").disabled=target;updateDivider();
+}));
+updateUart();updateTimer();updateAdc();updateDivider();
+})();
+</script>
+</body>
+</html>
