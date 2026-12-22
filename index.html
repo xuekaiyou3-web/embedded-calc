@@ -212,14 +212,13 @@ function divider(a,b,c,d,e){
   let suggestedR1,suggestedR2;
   if(mode==="target"){
     if(!(targetRatio>0&&targetRatio<1))return{error:"目标分压比需大于 0% 且小于 100%。"};
-    let bestErr=Infinity;
-    for(const x of e24)for(const y of e24)bestErr=Math.min(bestErr,Math.abs(y/(x+y)-targetRatio));
-    let bestScore=Infinity;
+    let bestErr=Infinity,bestScore=Infinity;
     for(const x of e24)for(const y of e24){
       const err=Math.abs(y/(x+y)-targetRatio);
-      if(err>bestErr+1e-12)continue;
       const score=Math.abs(Math.log10((x+y)/20000)); // 同等精度优先总阻值约20kΩ，避免几欧姆大电流
-      if(score<bestScore){bestScore=score;r1=x;r2=y;suggestedR1=x;suggestedR2=y}
+      if(err<bestErr-1e-12||(Math.abs(err-bestErr)<=1e-12&&score<bestScore)){
+        bestErr=Math.min(bestErr,err);bestScore=score;r1=x;r2=y;suggestedR1=x;suggestedR2=y;
+      }
     }
   }else{
     if(!(r1>0&&r2>0&&Number.isFinite(r1)&&Number.isFinite(r2)))return{error:"R1 和 R2 必须是大于 0 的有效阻值。"};
@@ -231,6 +230,7 @@ function divider(a,b,c,d,e){
 window.EmbeddedCalc={uart,timer,adc,divider};
 
 const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s));
+const num=s=>{const v=$(s).value;return String(v).trim()===""?NaN:Number(v)};
 const fmt=(n,d=6)=>Number.isFinite(n)?new Intl.NumberFormat("zh-CN",{maximumFractionDigits:d}).format(n):"—";
 const fixed=(n,d=2)=>Number.isFinite(n)?n.toFixed(d):"—";
 function metric(k,v,small=""){return'<div class="metric"><span class="k">'+k+'</span><span class="v">'+v+'</span>'+(small?'<span class="small">'+small+'</span>':"")+"</div>"}
@@ -245,7 +245,7 @@ function copyText(text){
 }
 function fallbackCopy(text,done){const x=document.createElement("textarea");x.value=text;x.style.position="fixed";x.style.opacity="0";document.body.appendChild(x);x.select();try{document.execCommand("copy");done()}catch(e){}x.remove()}
 function updateUart(){
-  const r=uart({clockMHz:+$("#uart-clock").value,baud:+$("#uart-baud").value,oversampling:+$("#uart-over").value});
+  const r=uart({clockMHz:num("#uart-clock"),baud:num("#uart-baud"),oversampling:num("#uart-over")});
   if(r.error)return showError($("#uart-result"),r.error);
   const items=[metric("USARTDIV",fmt(r.usartdiv,8)),metric("BRR 寄存器",r.brrHex,"十进制 "+r.brr),metric("小数编码",r.fraction+" / "+r.oversampling),metric("实际波特率",fmt(r.actualBaud,3)+" bit/s"),metric("目标波特率",fmt(r.targetBaud,3)+" bit/s"),metric("误差",fixed(r.errorPercent,4)+"%")];
   const warn=Math.abs(r.errorPercent)>2?"误差超过 2%，请检查时钟配置或选择其他波特率。":"";
@@ -253,17 +253,17 @@ function updateUart(){
 }
 let timerMode="frequency";
 function updateTimer(){
-  const r=timer({clockMHz:+$("#timer-clock").value,mode:timerMode,targetFrequency:+$("#timer-frequency").value,targetDelayMs:+$("#timer-delay").value});
+  const r=timer({clockMHz:num("#timer-clock"),mode:timerMode,targetFrequency:num("#timer-frequency"),targetDelayMs:num("#timer-delay")});
   if(r.error)return showError($("#timer-result"),r.error);
   const items=[metric("PSC",fmt(r.psc,0),"预分频寄存器值"),metric("ARR",fmt(r.arr,0),"自动重装载值"),metric("实际频率",fmt(r.actualFrequency,6)+" Hz"),metric("误差",fixed(r.errorPercent,6)+"%"),metric("实际周期",fmt(r.periodMs,6)+" ms"),metric("计数分辨率",fmt(r.resolutionNs,3)+" ns")];
   setResult("timer-result","最优参数",items,["定时器参数计算","PSC: "+r.psc,"ARR: "+r.arr,"实际频率: "+r.actualFrequency+" Hz","误差: "+r.errorPercent+"%","周期: "+r.periodSeconds+" s","计数分辨率: "+r.resolutionSeconds+" s"].join("\n"));
 }
 let adcMode="sample";
 function updateAdc(){
-  const bits=+$("#adc-bits").value,max=2**bits-1;
+  const bits=num("#adc-bits"),max=2**bits-1;
   $("#adc-max-label").textContent="0–"+max;
   $("#adc-sample").max=max;
-  const r=adc({vref:+$("#adc-vref").value,bits,mode:adcMode,sample:+$("#adc-sample").value,voltage:+$("#adc-voltage").value});
+  const r=adc({vref:num("#adc-vref"),bits,mode:adcMode,sample:num("#adc-sample"),voltage:num("#adc-voltage")});
   if(r.error)return showError($("#adc-result"),r.error);
   const items=[metric("采样值",fmt(r.sample,0),"最大码 "+r.maxCode),metric("对应电压",fmt(r.voltage,6)+" V"),metric("LSB",fmt(r.lsbMillivolts,6)+" mV"),metric("量化误差",fixed(r.quantizationErrorMillivolts,6)+" mV","有符号"),metric("最大量化误差",fmt(r.maxQuantizationErrorV*1000,6)+" mV","±½ LSB"),metric("参考电压",fmt(r.vref,6)+" V")];
   setResult("adc-result","换算结果",items,["ADC 换算","参考电压: "+r.vref+" V","位数: "+r.bits,"采样值: "+r.sample+" / "+r.maxCode,"对应电压: "+r.voltage+" V","LSB: "+r.lsbMillivolts+" mV","量化误差: "+r.quantizationErrorMillivolts+" mV"].join("\n"),r.clipped?"输入电压超出参考电压量程，结果已钳位。":"");
@@ -275,12 +275,14 @@ function ohms(n){
   return fmt(n,4)+" Ω";
 }
 function updateDivider(){
-  const r=divider({vin:+$("#div-vin").value,r1:+$("#div-r1").value,r2:+$("#div-r2").value,targetRatio:+$("#div-ratio").value/100,mode:dividerMode});
+  const targetRatioPct=num("#div-ratio");
+  const r=divider({vin:num("#div-vin"),r1:num("#div-r1"),r2:num("#div-r2"),targetRatio:targetRatioPct/100,mode:dividerMode});
   if(r.error)return showError($("#divider-result"),r.error);
   const items=[metric("Vout",fmt(r.vout,6)+" V"),metric("分压比",fmt(r.ratio*100,6)+"%"),metric("分压电流",fmt(r.currentMilliamps,6)+" mA"),metric("R1 标准建议",ohms(r.suggestedR1)),metric("R2 标准建议",ohms(r.suggestedR2)),metric("标准组合分压比",fmt(r.suggestedRatio*100,6)+"%")];
   if(dividerMode==="target")items.push(metric("目标误差",fixed(r.ratioErrorPercent,6)+"%"));
-  const text=["电阻分压结果","Vin: "+r.vin+" V","R1: "+r.r1+" Ω","R2: "+r.r2+" Ω","Vout: "+r.vout+" V","分压比: "+r.ratio*100+"%","分压电流: "+r.currentA+" A","E24 建议 R1/R2: "+r.suggestedR1+" Ω / "+r.suggestedR2+" Ω"].join("\n");
-  setResult("divider-result",dividerMode==="target"?"E24 标准阻值组合":"计算结果",items,text);
+  const lines=["电阻分压结果","Vin: "+r.vin+" V","R1: "+r.r1+" Ω","R2: "+r.r2+" Ω","Vout: "+r.vout+" V","分压比: "+r.ratio*100+"%","分压电流: "+r.currentA+" A","E24 建议 R1/R2: "+r.suggestedR1+" Ω / "+r.suggestedR2+" Ω"];
+  if(dividerMode==="target")lines.push("目标误差: "+fixed(r.ratioErrorPercent,6)+"%");
+  setResult("divider-result",dividerMode==="target"?"E24 标准阻值组合":"计算结果",items,lines.join("\n"));
 }
 $$(".tab").forEach(btn=>btn.addEventListener("click",()=>{
   $$(".tab").forEach(x=>x.setAttribute("aria-selected",String(x===btn)));

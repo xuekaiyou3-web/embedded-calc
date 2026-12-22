@@ -24,4 +24,12 @@ let v=a.voltage??a.vout??a.volts; ok('adc voltage', Math.abs(v-3.3*2048/4095)<0.
 // Divider: 5V 10k/10k -> 2.5V
 let d=C.divider(5,10000,10000); console.log('divider',d);
 let dv=d.vout??d.voltage??d.out; ok('divider vout', Math.abs(dv-2.5)<1e-9, dv);
+// Divider target mode: 0.5 -> exact E24 pair near 20kΩ total (10k/10k)
+let dt=C.divider({vin:5,targetRatio:0.5,mode:'target'});
+ok('divider target 0.5', !dt.error&&dt.suggestedR1===10000&&dt.suggestedR2===10000&&dt.ratioErrorPercent===0, JSON.stringify({r1:dt.suggestedR1,r2:dt.suggestedR2,err:dt.ratioErrorPercent}));
+// Blank/NaN inputs should return error instead of silently computing as 0
+let ae=C.adc({vref:3.3,bits:12,sample:NaN,mode:'sample'});
+ok('adc blank sample error', !!ae.error, JSON.stringify(ae));
+let de=C.divider({vin:NaN,r1:10000,r2:10000,mode:'calculate'});
+ok('divider blank vin error', !!de.error, JSON.stringify(de));
 console.log(`\n${pass} pass, ${fail} fail`); process.exit(fail?1:0);
